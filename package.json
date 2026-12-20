@@ -1,0 +1,19 @@
+{
+  "name": "warung-umkm-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Warung UMKM - frontend HTML/CSS/jQuery yang terhubung ke backend NestJS (folder backend/).",
+  "scripts": {
+    "test": "jest",
+    "serve": "npx --yes serve -l 5500 ."
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ]
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}

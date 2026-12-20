@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Warung UMKM</title>
+    <meta name="description" content="Masuk ke panel Warung UMKM untuk mengelola menu, stok, dan pesanan warung Anda.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="LoginPage.css" />
+
+</head>
+<body>
+    <header class="navbar">
+      <div class="brand" id="brandBtn" style="cursor: pointer;">
+        <span class="brand-title">Warung</span>
+        <span class="brand-divider">|</span>
+        <span class="brand-subtitle">UMKM</span>
+      </div>
+    </header>
+
+    <main class="login-container">
+      <div class="card-login">
+        <div class="card-header">
+          <h1 class="card-title">Selamat datang kembali.</h1>
+          <p class="card-subtitle">Masuk ke panel pengelolaan warung Anda.</p>
+        </div>
+
+        <!-- Login Status Message (hidden by default) -->
+        <div id="loginMessage" class="login-message" style="display: none;"></div>
+
+        <form class="login-form" id="loginForm">
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="email">EMAIL BISNIS</label>
+              <span class="badge-required">Wajib</span>
+            </div>
+            <input
+              type="text"
+              id="email"
+              name="email"
+              placeholder="nama@warunganda.com"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="form-label-row">
+              <label for="password">KATA SANDI</label>
+              <a href="#lupa-sandi" class="link-forgot" id="forgotPasswordLink">Lupa sandi?</a>
+            </div>
+            <div class="input-password-wrapper">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="••••••••"
+                required
+              />
+              <button type="button" class="btn-toggle-password" id="togglePasswordBtn">Lihat</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-login" id="btnLogin">
+            <span class="btn-login-text">Login &rarr;</span>
+            <span class="btn-login-spinner" style="display: none;">
+              <span class="spinner"></span> Memproses...
+            </span>
+          </button>
+        </form>
+
+        <!-- User info card (shown after successful AJAX login) -->
+        <div id="userInfoCard" class="user-info-card" style="display: none;">
+          <div class="user-info-header">
+            <img id="userAvatar" src="" alt="Avatar" class="user-avatar" width="72" height="72" decoding="async" />
+            <div>
+              <div id="userFullName" class="user-full-name"></div>
+              <div id="userEmail" class="user-email-display"></div>
+            </div>
+          </div>
+          <div class="user-info-details">
+            <div class="info-row">
+              <span class="info-label">Status</span>
+              <span class="info-value" style="color: #16a34a; font-weight: 700;">Terverifikasi API ✓</span>
+            </div>
+          </div>
+          <button id="btnContinue" class="btn-login" style="margin-top: 16px;">Lanjut ke Dashboard &rarr;</button>
+        </div>
+
+        <div class="card-footer">
+          <p>Belum punya akun? <a href="RegisterPage.html">Daftar sekarang</a></p>
+
+          <!-- Discreet, elegant demo fill pill -->
+          <div class="demo-login-bar">
+            <button type="button" id="btnAutoFill" class="btn-demo-pill" title="Klik untuk mengisi data uji coba otomatis">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Gunakan Akun Demo (owner@warung.id)
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Forgot Password Modal -->
+    <div id="forgotModal" class="modal-overlay" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Lupa Kata Sandi?</h3>
+          <button class="modal-close" id="closeModal">&times;</button>
+        </div>
+        <p>Masukkan email bisnis Anda untuk mereset kata sandi.</p>
+        <input type="email" id="resetEmail" placeholder="nama@warunganda.com" class="modal-input" />
+        <div id="resetMessage" class="reset-message" style="display: none;"></div>
+        <button id="btnResetPassword" class="btn-login" style="margin-top: 12px;">Kirim Link Reset</button>
+      </div>
+    </div>
+
+    <!-- jQuery CDN (dimuat di akhir body agar tidak memblokir render) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+    // ==========================================
+    // jQuery & AJAX Implementation – Login Page
+    // ==========================================
+    $(document).ready(function () {
+
+      // -------------------------------------------
+      // 1. Brand click navigation
+      // -------------------------------------------
+      $('#brandBtn').on('click', function () {
+        window.location.href = 'LandingPage.html';
+      });
+
+      // -------------------------------------------
+      // 2. Demo Account Auto-Fill
+      // -------------------------------------------
+      $('#btnAutoFill').on('click', function () {
+        $('#email').val('owner@warung.id').removeClass('input-error').addClass('input-valid');
+        $('#password').val('Owner12345').removeClass('input-error').addClass('input-valid');
+        showMessage('Akun demo berhasil diisi (data dari seed backend). Silakan klik Login.', 'info');
+      });
+
+      // -------------------------------------------
+      // 3. Toggle password visibility
+      // -------------------------------------------
+      $('#togglePasswordBtn').on('click', function () {
+        const $pwd = $('#password');
+        const isPassword = $pwd.attr('type') === 'password';
+        $pwd.attr('type', isPassword ? 'text' : 'password');
+        $(this).text(isPassword ? 'Sembunyi' : 'Lihat');
+      });
+
+      // -------------------------------------------
+      // 4. Real-time input validation styling
+      // -------------------------------------------
+      $('#email, #password').on('input', function () {
+        const $field = $(this);
+        if ($field.val().trim().length > 0) {
+          $field.removeClass('input-error');
+        }
+      });
+
+      // -------------------------------------------
+      // 5. AJAX Login ke backend NestJS (POST /auth/login)
+      // -------------------------------------------
+      $('#loginForm').on('submit', function (e) {
+        e.preventDefault();
+
+        const email = $('#email').val().trim();
+        const password = $('#password').val();
+
+        if (!email || !password) {
+          showMessage('Harap isi email bisnis dan kata sandi.', 'error');
+          return;
+        }
+
+        $('.btn-login-text').hide();
+        $('.btn-login-spinner').show();
+        $('#btnLogin').prop('disabled', true);
+
+        WarungApi.post('/auth/login', { email: email, password: password })
+          .done(function (data) {
+            handleLoginSuccess(data);
+          })
+          .fail(function (err) {
+            showMessage(err.message, 'error');
+            $('.card-login').addClass('shake');
+            setTimeout(() => $('.card-login').removeClass('shake'), 500);
+          })
+          .always(function () {
+            $('.btn-login-text').show();
+            $('.btn-login-spinner').hide();
+            $('#btnLogin').prop('disabled', false);
+          });
+      });
+
+      function handleLoginSuccess(data) {
+        const u = data.user;
+        // Token JWT dari backend disimpan di sessionStorage dan dikirim di header Authorization.
+        WarungApi.simpanSesi({
+          token: data.accessToken,
+          name: u.nama,
+          email: u.email,
+          namaWarung: u.namaWarung,
+          isOpen: u.isOpen,
+          role: u.role,
+          image: 'assets/momo-masak-72.webp'
+        });
+
+        showMessage('Login berhasil! Selamat datang, ' + u.nama + '.', 'success');
+        $('#userAvatar').attr('src', 'assets/momo-masak-72.webp');
+        $('#userFullName').text(u.nama);
+        $('#userEmail').text(u.email);
+
+        $('#loginForm').slideUp(300, function () {
+          $('#userInfoCard').slideDown(300);
+        });
+      }
+
+      // -------------------------------------------
+      // 6. Continue to Dashboard
+      // -------------------------------------------
+      $('#btnContinue').on('click', function () {
+        window.location.href = 'Dashboard.html';
+      });
+
+      // -------------------------------------------
+      // 7. Forgot Password Modal
+      // -------------------------------------------
+      $('#forgotPasswordLink').on('click', function (e) {
+        e.preventDefault();
+        $('#resetEmail').val($('#email').val());
+        $('#forgotModal').fadeIn(250);
+      });
+
+      $('#closeModal').on('click', function () {
+        $('#forgotModal').fadeOut(200);
+      });
+
+      $('#forgotModal').on('click', function (e) {
+        if ($(e.target).hasClass('modal-overlay')) {
+          $(this).fadeOut(200);
+        }
+      });
+
+      $('#btnResetPassword').on('click', function () {
+        const email = $('#resetEmail').val().trim();
+        if (!email) {
+          $('#resetMessage').text('Harap masukkan email bisnis Anda.').removeClass('reset-success').addClass('reset-error').show();
+          return;
+        }
+
+        // Backend belum menyediakan endpoint reset kata sandi; tampilkan informasi jujur.
+        $('#resetMessage')
+          .text('Fitur reset kata sandi belum tersedia. Hubungi admin warung untuk mengganti kata sandi.')
+          .removeClass('reset-success').addClass('reset-error').show();
+      });
+
+      // -------------------------------------------
+      // Helper: Show Message Toast/Banner
+      // -------------------------------------------
+      function showMessage(text, type) {
+        $('#loginMessage')
+          .text(text)
+          .removeClass('msg-success msg-error msg-info')
+          .addClass(type === 'success' ? 'msg-success' : type === 'info' ? 'msg-info' : 'msg-error')
+          .slideDown(250);
+
+        if (type !== 'success') {
+          setTimeout(() => $('#loginMessage').slideUp(300), 5000);
+        }
+      }
+
+    });
+    </script>
+</body>
+</html>
